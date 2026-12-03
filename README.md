@@ -18,11 +18,11 @@ Set `DATABASE_URL` and review the session, queue, file-storage, and Reverb setti
 ```sh
 go mod download
 npm install
-go run . migrate --seed
-npm run dev
+laravel migrate --seed
+laravel dev
 ```
 
-After adding a Go dependency with `go get`, run `go mod tidy` if needed. `npm run dev` starts the Go server, queue worker, and Vite. Open [http://localhost:8000](http://localhost:8000). Seeded accounts use `password`:
+`laravel dev` starts the Go server, queue worker, and Vite. If the Laravel CLI is unavailable, run `go run . migrate --seed` for setup and `npm run dev` to start the same development processes. After adding a Go dependency with `go get`, run `go mod tidy` if needed. Open [http://localhost:8000](http://localhost:8000). Seeded accounts use `password`:
 
 | Role | Email |
 | --- | --- |
