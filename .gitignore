@@ -1,0 +1,27 @@
+/app
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+/.env.*
+!/.env.example
+
+# Dependency lock files are not committed
+/package-lock.json
+/npm-shrinkwrap.json
+/yarn.lock
+/pnpm-lock.yaml
+/bun.lock
+/bun.lockb
+
+# Keep only the root README as project Markdown
+*.md
+!/README.md
+
+.env
+
+# Test and OS-generated files
+/coverage.out
+*.test
+.DS_Store
