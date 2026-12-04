@@ -35,7 +35,7 @@ type PasswordForm struct {
 func (f *PasswordForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.CurrentPassword, rule.Required),
-		rule.Field(&f.Password, rule.Required, rule.Min(8), hash.Password, rule.Confirmed),
+		rule.Field(&f.Password, rule.Required, rule.Min(8), hash.Password, rule.Confirmed, rule.Different(&f.CurrentPassword).Message("The new password must be different from your current password.")),
 	)
 }
 

@@ -11,10 +11,11 @@ import {
     ShieldCheck,
     SlidersHorizontal,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 import { useAuthUser, useNav, useRoles, useUnreadMessageCount } from './auth';
+import { playNotificationSound, registerNotificationSoundUnlock } from '../lib/notification-sound';
 
-                                                                                                        
 const ICON_MAP: Record<string, LucideIcon> = {
     'layout-list': LayoutList,
     'shield-check': ShieldCheck,
@@ -38,27 +39,42 @@ export function Nav() {
     const { url } = usePage();
     usePoll(5000, { only: ['auth'] });
 
+    const previousUnreadCount = useRef(unreadCount);
+
+    useEffect(() => {
+        registerNotificationSoundUnlock();
+    }, []);
+
+    useEffect(() => {
+        if (unreadCount > previousUnreadCount.current) {
+            playNotificationSound();
+        }
+        previousUnreadCount.current = unreadCount;
+    }, [unreadCount]);
+
     return (
         <header className="bg-white border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
                 <nav className="flex items-center gap-1" aria-label="Main">
-                    {nav.filter((page) => page.route_path !== '/messages').map((page) => {
-                        const active = url === page.route_path || url.startsWith(page.route_path + '/');
-                        return (
-                            <Link
-                                key={page.route_path}
-                                href={page.route_path}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
-                                    active
-                                        ? 'bg-gray-100 text-gray-900'
-                                        : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
-                                }`}
-                            >
-                                <NavIcon name={page.icon} />
-                                {page.name}
-                            </Link>
-                        );
-                    })}
+                    {nav
+                        .filter((page) => page.route_path !== '/messages')
+                        .map((page) => {
+                            const active = url === page.route_path || url.startsWith(page.route_path + '/');
+                            return (
+                                <Link
+                                    key={page.route_path}
+                                    href={page.route_path}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
+                                        active
+                                            ? 'bg-gray-100 text-gray-900'
+                                            : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                                    }`}
+                                >
+                                    <NavIcon name={page.icon} />
+                                    {page.name}
+                                </Link>
+                            );
+                        })}
                     <Link
                         href="/messages"
                         className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
