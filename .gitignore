@@ -25,3 +25,12 @@
 /coverage.out
 *.test
 .DS_Store
+
+# SQLite databases and journal files
+*.sqlite
+*.sqlite-*
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.db
+*.db-*
