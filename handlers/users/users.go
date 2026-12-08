@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -190,6 +191,10 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if actor.ID == user.ID {
+		return web.Redirect("/users").With("error", "You cannot delete your own account.")
+	}
+
 	if err := audit.Deleted(r, actor, &user); err != nil {
 		return web.Fail(err)
 	}
@@ -240,17 +245,19 @@ func roleNames(r *web.Request) ([]string, error) {
 func syncRole(r *web.Request, user *models.User, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		_, err := model.Sync[models.User, int64](r, user, "roles", []int64{})
-		return err
+		user.RoleID = nil
+		return model.Save(r, user)
 	}
 
 	role, err := model.Query[models.Role]().WhereEq("name", name).First(r)
+	if db.IsNotFound(err) {
+		user.RoleID = nil
+		return model.Save(r, user)
+	}
 	if err != nil {
-
-		_, err := model.Sync[models.User, int64](r, user, "roles", []int64{})
 		return err
 	}
 
-	_, err = model.Sync[models.User, int64](r, user, "roles", []int64{role.ID})
-	return err
+	user.RoleID = &role.ID
+	return model.Save(r, user)
 }

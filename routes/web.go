@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/activity"
 	authhandler "app/handlers/auth"
+	"app/handlers/dashboard"
 	"app/handlers/messages"
 	"app/handlers/pagepermissions"
 	"app/handlers/pages"
@@ -30,7 +31,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/profile", profile.Edit)
 		route.Patch("/profile/email", profile.UpdateEmail)
 		route.Patch("/profile/password", profile.UpdatePassword)
-		route.Get("/", users.Index)
+		route.Get("/", func(*web.Request) *web.Response {
+			return web.Redirect("/dashboard")
+		})
+		route.Get("/dashboard", dashboard.Index)
 
 		route.Get("/users/export/pdf", users.Export).Middleware(middleware.RequirePagePermission{Action: middleware.Read})
 

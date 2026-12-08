@@ -56,6 +56,13 @@ func database(ctx context.Context) error {
 			return err
 		}
 
+		if name == "admin" && !role.IsAdmin {
+			role.IsAdmin = true
+			if err := model.Save(ctx, role); err != nil {
+				return err
+			}
+		}
+
 		if err := authorization.SeedPermissionsForRole(ctx, role.ID); err != nil {
 			return err
 		}
@@ -84,8 +91,11 @@ func database(ctx context.Context) error {
 			return err
 		}
 
-		if _, err := model.Sync[models.User, int64](ctx, user, "roles", []int64{role.ID}); err != nil {
-			return err
+		if user.RoleID == nil || *user.RoleID != role.ID {
+			user.RoleID = &role.ID
+			if err := model.Save(ctx, user); err != nil {
+				return err
+			}
 		}
 	}
 

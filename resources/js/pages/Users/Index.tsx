@@ -16,9 +16,10 @@ interface User {
 interface Props {
     users: User[];
     status: string | null;
+    error: string | null;
 }
 
-export default function Index({ users, status }: Props) {
+export default function Index({ users, status, error }: Props) {
     const nav = useNav();
     const navPage = nav.find((p) => p.route_path === '/users');
 
@@ -71,6 +72,12 @@ export default function Index({ users, status }: Props) {
                     <div className="mb-4 px-4 py-3 bg-green-100 border border-green-400 text-green-700 rounded flex items-center gap-2">
                         <FileText size={16} aria-hidden="true" />
                         {status}
+                    </div>
+                )}
+
+                {error && (
+                    <div className="mb-4 px-4 py-3 bg-red-50 border border-red-300 text-red-700 rounded">
+                        {error}
                     </div>
                 )}
 

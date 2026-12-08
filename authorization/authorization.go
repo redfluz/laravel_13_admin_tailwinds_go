@@ -25,20 +25,59 @@ func AllRoles(ctx context.Context) ([]models.Role, error) {
 }
 
 func RolesFor(ctx context.Context, user *models.User) ([]models.Role, error) {
-	return model.Related[models.Role](user, "roles").OrderBy("name").Get(ctx)
+	role, err := FirstRole(ctx, user)
+	if err != nil || role == nil {
+		return []models.Role{}, err
+	}
+
+	return []models.Role{*role}, nil
 }
 
 func FirstRole(ctx context.Context, user *models.User) (*models.Role, error) {
-	roles, err := RolesFor(ctx, user)
+	if user.RoleID == nil {
+		return nil, nil
+	}
+
+	role, err := model.Query[models.Role]().WhereEq("id", *user.RoleID).First(ctx)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	if len(roles) == 0 {
-		return nil, nil
+	return &role, nil
+}
+
+func IsAdmin(ctx context.Context, user *models.User) (bool, error) {
+	role, err := FirstRole(ctx, user)
+	if err != nil || role == nil {
+		return false, err
 	}
 
-	return &roles[0], nil
+	return role.IsAdmin, nil
+}
+
+func HasAnotherAdminRole(ctx context.Context, excludeRoleID int64) (bool, error) {
+	roles, err := model.Query[models.Role]().
+		WhereEq("is_admin", true).
+		WhereNe("id", excludeRoleID).
+		Get(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	for _, role := range roles {
+		assigned, err := db.Table("users").WhereEq("role_id", role.ID).Exists(ctx)
+		if err != nil {
+			return false, err
+		}
+		if assigned {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 func PagesFor(ctx context.Context, user *models.User) ([]NavPage, error) {

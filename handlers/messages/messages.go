@@ -3,7 +3,6 @@ package messages
 import (
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -35,14 +34,15 @@ type LastMessage struct {
 }
 
 type SendForm struct {
-	Message    *string               `json:"message"`
-	Attachment *multipart.FileHeader `json:"attachment"`
-	ParentID   *int64                `json:"parent_id"`
+	Message    *string     `json:"message"`
+	Attachment *web.Upload `json:"attachment"`
+	ParentID   *int64      `json:"parent_id"`
 }
 
 func (f *SendForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Message, rule.Max(5000)),
+		rule.Field(&f.Attachment, rule.File),
 		rule.Field(&f.ParentID, rule.Exists("messages", "id")),
 	)
 }
@@ -389,14 +389,14 @@ func buildConversationMessages(r *web.Request, authID, otherUserID int64) ([]mod
 	return messages, nil
 }
 
-func storeAttachment(fh *multipart.FileHeader) (path, aType, originalName *string, err error) {
-	file, err := fh.Open()
+func storeAttachment(upload *web.Upload) (path, aType, originalName *string, err error) {
+	file, err := upload.Open()
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	defer file.Close()
 
-	ext := strings.ToLower(filepath.Ext(fh.Filename))
+	ext := strings.ToLower(filepath.Ext(upload.Name))
 	imageExtensions := []string{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"}
 	typeValue := "document"
 	for _, ie := range imageExtensions {
@@ -411,7 +411,7 @@ func storeAttachment(fh *multipart.FileHeader) (path, aType, originalName *strin
 		return nil, nil, nil, err
 	}
 
-	filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), fh.Filename)
+	filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), upload.Name)
 	fullPath := filepath.Join(dir, filename)
 	dest, err := os.Create(fullPath)
 	if err != nil {
@@ -424,7 +424,7 @@ func storeAttachment(fh *multipart.FileHeader) (path, aType, originalName *strin
 	}
 
 	relPath := "attachments/" + filename
-	return &relPath, &typeValue, &fh.Filename, nil
+	return &relPath, &typeValue, &upload.Name, nil
 }
 
 type MessageSent struct {

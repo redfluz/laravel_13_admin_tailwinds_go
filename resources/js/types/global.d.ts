@@ -1,6 +1,4 @@
 import type { Auth } from '@/types/auth';
-import type Echo from 'laravel-echo';
-import type Pusher from 'pusher-js';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -19,9 +17,4 @@ declare module '@inertiajs/core' {
     }
 }
 
-declare global {
-    interface Window {
-        Echo: Echo;
-        Pusher: typeof Pusher;
-    }
-}
+

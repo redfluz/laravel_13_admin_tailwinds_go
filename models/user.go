@@ -17,7 +17,8 @@ type User struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 
-	Roles []Role `json:"roles,omitzero" model:"belongs_to_many,table=role_user,parent_column=user_id,related_column=role_id"`
+	RoleID *int64 `json:"role_id"`
+	Role   *Role  `json:"role,omitzero" model:"belongs_to,foreign_key=role_id"`
 }
 
 func CurrentUser(ctx context.Context) *User {

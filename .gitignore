@@ -34,3 +34,12 @@
 *.sqlite3
 *.db
 *.db-*
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Editor and IDE files
+.idea/
+.vscode/
+*.swp

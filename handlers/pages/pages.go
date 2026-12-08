@@ -21,7 +21,7 @@ type StoreForm struct {
 func (f *StoreForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Min(1), rule.Max(100)),
-		rule.Field(&f.RoutePath, rule.Required, rule.Min(1), rule.Max(200), rule.Unique("pages", "route_path")),
+		rule.Field(&f.RoutePath, rule.Required, rule.Min(1), rule.Max(200), rule.StartsWith("/"), rule.Unique("pages", "route_path")),
 		rule.Field(&f.Icon, rule.Max(100)),
 	)
 }
@@ -38,7 +38,7 @@ type UpdateForm struct {
 func (f *UpdateForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Min(1), rule.Max(100)),
-		rule.Field(&f.RoutePath, rule.Required, rule.Min(1), rule.Max(200), rule.Unique("pages", "route_path").Ignore(f.pageID)),
+		rule.Field(&f.RoutePath, rule.Required, rule.Min(1), rule.Max(200), rule.StartsWith("/"), rule.Unique("pages", "route_path").Ignore(f.pageID)),
 		rule.Field(&f.Icon, rule.Max(100)),
 	)
 }

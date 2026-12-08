@@ -1,13 +1,13 @@
 # Redfluz CRUD — Go
 
-Redfluz is a Laravel for Go, Inertia, React, and Tailwind CSS CRUD application with custom role-based page permissions, activity history, direct messages, and self-service profile settings.
+Redfluz is a Laravel for Go ([go.laravel.com](https://laravel.com/go)), Inertia, React, and Tailwind CSS CRUD application with custom role-based page permissions, activity history, direct messages with attachments and real-time updates, and self-service profile settings.
 
 - YouTube: [youtube.com/@redfluz](https://youtube.com/@redfluz)
 - GitHub: [github.com/redfluz](https://github.com/redfluz)
 
 ## Local setup
 
-Requirements: the Go version in `go.mod`, Node.js 22.18+ (or 24.11+/26+), and a database configured in `.env`. The example environment uses PostgreSQL.
+Requirements: the Go version in `go.mod`, Node.js 22.18+ (or 24.11+/26+), and a database configured in `.env`. The example environment uses PostgreSQL; SQLite works too (`DATABASE_URL=sqlite:storage/database.sqlite`).
 
 ```sh
 cp .env.example .env
@@ -29,6 +29,25 @@ laravel dev
 | Administrator | `admin@example.com` |
 | Content Manager | `manager@example.com` |
 | Read Only | `viewer@example.com` |
+
+## Real-time chat
+
+Messages broadcast through `go.laravel.com/broadcast` on the Go side and are subscribed to in React with `@laravel/echo-react`. Laravel Go ships its own Reverb WebSocket server, so no PHP process is needed — run it in a separate terminal alongside the app:
+
+```sh
+go run . reverb:start
+```
+
+`reverb:start --debug` prints each connection, subscription, and message, which helps when testing chat.
+
+If chat events fail with `connection refused` while Reverb is running, the client may be resolving `localhost` to IPv6 (`::1`) while Reverb listens on IPv4. Point both sides at `127.0.0.1` in `.env`:
+
+```env
+REVERB_HOST=127.0.0.1
+VITE_REVERB_HOST=127.0.0.1
+```
+
+Uploaded chat attachments are stored under `storage/app/public/attachments`.
 
 ## Checks
 

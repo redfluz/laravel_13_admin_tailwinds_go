@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { echo, useEcho } from '@laravel/echo-react';
 import { ArrowLeft, FileText, Paperclip, Reply, Send, Smile, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -70,25 +71,28 @@ export default function Show({ contact, messages: initialMessages, recent_users,
     }, [initialMessages]);
 
                                                                              
-    useEffect(() => {
-        if (!authUser?.id) {
-            return;
-        }
+    const userId = authUser?.id;
 
-        const channel = window.Echo.private(`chat.${authUser.id}`);
-
-        channel.listen('.SessionRevoked', () => {
-            window.Echo.disconnect();
+    useEcho(
+        `chat.${userId ?? 0}`,
+        '.SessionRevoked',
+        () => {
+            echo().disconnect();
             window.location.assign('/login');
-        });
+        },
+        [userId],
+    );
 
-        channel.listen('.MessageSent', (data: { message: Message }) => {
+    useEcho(
+        `chat.${userId ?? 0}`,
+        '.MessageSent',
+        (data: { message: Message }) => {
             const incoming = data.message;
 
             // Only append if it belongs to the current conversation.
             const isInConversation =
-                (incoming.sender_id === contact.id && incoming.receiver_id === authUser.id) ||
-                (incoming.sender_id === authUser.id && incoming.receiver_id === contact.id);
+                (incoming.sender_id === contact.id && incoming.receiver_id === userId) ||
+                (incoming.sender_id === userId && incoming.receiver_id === contact.id);
 
             if (isInConversation) {
                 setMessages((prev) => {
@@ -99,16 +103,18 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                     return [...prev, incoming];
                 });
             }
-        });
+        },
+        [userId, contact.id],
+    );
 
-        channel.listen('.MessageDeleted', (data: { message_id: number; mode: string }) => {
+    useEcho(
+        `chat.${userId ?? 0}`,
+        '.MessageDeleted',
+        (data: { message_id: number; mode: string }) => {
             setMessages((prev) => prev.filter((m) => m.id !== data.message_id));
-        });
-
-        return () => {
-            window.Echo.leave(`chat.${authUser.id}`);
-        };
-    }, [authUser?.id, contact.id]);
+        },
+        [userId],
+    );
 
     // Scroll to bottom when messages change.
     useEffect(() => {
@@ -160,7 +166,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
         };
     }, [showEmojiPicker]);
 
-    const handleSend = async (e: React.FormEvent) => {
+    const handleSend = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if ((!text.trim() && !attachment) || sending) {
             return;
@@ -228,7 +234,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
         setMessages((prev) => prev.filter((m) => m.id !== message.id));
     };
 
-    const handleStartChat = (e: React.FormEvent) => {
+    const handleStartChat = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (selectedUserId) {
             router.visit(MessageController.show.url(parseInt(selectedUserId)));
@@ -258,11 +264,11 @@ export default function Show({ contact, messages: initialMessages, recent_users,
             <Head title={`Chat — ${contact.name}`} />
             <Nav />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-                <div className="bg-white shadow overflow-hidden sm:rounded-lg" style={{ height: '70vh' }}>
-                    <div className="flex h-full">
+            <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-10">
+                <div className="h-[calc(100dvh-8rem)] min-h-[24rem] overflow-hidden bg-white shadow sm:h-[70vh] sm:rounded-lg">
+                    <div className="flex h-full min-h-0">
                                        
-                        <div className="w-80 border-r border-gray-200 flex flex-col shrink-0">
+                        <div className="hidden w-80 shrink-0 flex-col border-r border-gray-200 lg:flex">
                             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
                                 <span className="font-semibold text-gray-900">Conversations</span>
                                 <button
@@ -590,7 +596,7 @@ export default function Show({ contact, messages: initialMessages, recent_users,
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' && !e.shiftKey) {
                                             e.preventDefault();
-                                            void handleSend(e as unknown as React.FormEvent);
+                                            void handleSend(e as unknown as React.SubmitEvent<HTMLFormElement>);
                                         }
                                     }}
                                 />

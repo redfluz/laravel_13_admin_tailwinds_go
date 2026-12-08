@@ -1,11 +1,7 @@
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
-
-let echo: Echo<'reverb'> | undefined;
+import { configureEcho } from '@laravel/echo-react';
 
 if (typeof window !== 'undefined') {
-    window.Pusher = Pusher;
-    echo = new Echo({
+    configureEcho({
         broadcaster: 'reverb',
         key: import.meta.env.VITE_REVERB_APP_KEY,
         wsHost: import.meta.env.VITE_REVERB_HOST ?? 'localhost',
@@ -15,7 +11,4 @@ if (typeof window !== 'undefined') {
         enabledTransports: ['ws', 'wss'],
         disableStats: true,
     });
-    window.Echo = echo;
 }
-
-export default echo;

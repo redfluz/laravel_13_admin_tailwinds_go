@@ -7,14 +7,26 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/authorization"
 	"app/models"
 )
 
 func Index(r *web.Request) *web.Response {
-	activities, err := model.Query[models.ActivityLog]().
+	user := r.User[models.User]()
+
+	query := model.Query[models.ActivityLog]().
 		OrderByDesc("created_at").
-		Limit(100).
-		Get(r)
+		Limit(100)
+
+	role, err := authorization.FirstRole(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if role == nil || !role.IsAdmin {
+		query = query.WhereEq("causer_id", strconv.FormatInt(user.ID, 10))
+	}
+
+	activities, err := query.Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

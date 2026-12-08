@@ -9,9 +9,9 @@ import (
 func createMessagesTable(ctx context.Context) error {
 	if err := schema.Create(ctx, "messages", func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("sender_id").Constrained().CascadeOnDelete()
-		table.ForeignID("receiver_id").Constrained().CascadeOnDelete()
-		table.ForeignID("parent_id").Nullable().Constrained().NullOnDelete()
+		table.ForeignID("sender_id").References("users").CascadeOnDelete()
+		table.ForeignID("receiver_id").References("users").CascadeOnDelete()
+		table.ForeignID("parent_id").Nullable().References("messages").NullOnDelete()
 		table.Text("message").Nullable()
 		table.String("attachment").Nullable()
 		table.String("attachment_type").Nullable()

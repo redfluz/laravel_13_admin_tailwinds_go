@@ -93,8 +93,73 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := model.Query[models.Role]().WhereEq("id", form.RoleID).First(r); err != nil {
+	targetRole, err := model.Query[models.Role]().WhereEq("id", form.RoleID).First(r)
+	if err != nil {
 		return web.Fail(err)
+	}
+
+	actor := r.User[models.User]()
+	actorRole, err := authorization.FirstRole(r, actor)
+	if err != nil {
+		return web.Fail(err)
+	}
+	actorIsAdmin := actorRole != nil && actorRole.IsAdmin
+
+	if targetRole.IsAdmin && !actorIsAdmin {
+		return web.Redirect("/page-permissions").With("error", "Only administrators can change an administrator role.")
+	}
+
+	if !actorIsAdmin && actorRole != nil {
+		ownPerms, err := model.Query[models.PagePermission]().WhereEq("role_id", actorRole.ID).Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		existingPerms, err := model.Query[models.PagePermission]().WhereEq("role_id", targetRole.ID).Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		find := func(perms []models.PagePermission, pageID int64) *models.PagePermission {
+			for i := range perms {
+				if perms[i].PageID == pageID {
+					return &perms[i]
+				}
+			}
+			return nil
+		}
+		value := func(perm *models.PagePermission, flag string) bool {
+			if perm == nil {
+				return false
+			}
+			switch flag {
+			case "can_read":
+				return perm.CanRead
+			case "can_add":
+				return perm.CanAdd
+			case "can_update":
+				return perm.CanUpdate
+			default:
+				return perm.CanRemove
+			}
+		}
+
+		for pageID, actions := range form.Pages {
+			own := find(ownPerms, pageID)
+			existing := find(existingPerms, pageID)
+
+			wanted := map[string]bool{
+				"can_read":   actions.CanRead,
+				"can_add":    actions.CanAdd,
+				"can_update": actions.CanUpdate,
+				"can_remove": actions.CanRemove,
+			}
+
+			for flag, want := range wanted {
+				if want && !value(existing, flag) && !value(own, flag) {
+					return web.Redirect("/page-permissions").With("error", "You cannot grant permissions you do not have.")
+				}
+			}
+		}
 	}
 
 	for pageID, actions := range form.Pages {

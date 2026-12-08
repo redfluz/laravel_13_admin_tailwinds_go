@@ -41,6 +41,10 @@ func (m RequirePagePermission) Handle(r *web.Request, next web.Next) *web.Respon
 		return web.Abort(http.StatusForbidden)
 	}
 
+	if role.IsAdmin {
+		return next(r)
+	}
+
 	page, err := matchPage(r, r.URL.Path)
 	if err != nil {
 		return web.Fail(err)

@@ -80,7 +80,7 @@ func Login(r *web.Request) *web.Response {
 	}
 	_ = audit.SignedIn(r, user, form.Remember)
 
-	return auth.RedirectIntended("/")
+	return web.Redirect("/dashboard")
 }
 
 func Logout(r *web.Request) *web.Response {

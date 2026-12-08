@@ -3,6 +3,7 @@ import {
     Activity,
     BookOpen,
     KeyRound,
+    LayoutDashboard,
     LayoutList,
     Link2,
     LogOut,
@@ -10,13 +11,15 @@ import {
     MessageCircle,
     ShieldCheck,
     SlidersHorizontal,
+    X,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { useAuthUser, useNav, useRoles, useUnreadMessageCount } from './auth';
+import { useAuthUser, useNav, useRoles, useUnreadMessageCount, useUnreadMessages } from './auth';
 import { playNotificationSound, registerNotificationSoundUnlock } from '../lib/notification-sound';
 
 const ICON_MAP: Record<string, LucideIcon> = {
+    'layout-dashboard': LayoutDashboard,
     'layout-list': LayoutList,
     'shield-check': ShieldCheck,
     'key-round': KeyRound,
@@ -36,10 +39,18 @@ export function Nav() {
     const roles = useRoles();
     const nav = useNav();
     const unreadCount = useUnreadMessageCount();
+    const unreadMessages = useUnreadMessages();
+    const [showUnreadMessages, setShowUnreadMessages] = useState(false);
     const { url } = usePage();
     usePoll(5000, { only: ['auth'] });
 
     const previousUnreadCount = useRef(unreadCount);
+
+    useEffect(() => {
+        if (unreadCount === 0) {
+            setShowUnreadMessages(false);
+        }
+    }, [unreadCount]);
 
     useEffect(() => {
         registerNotificationSoundUnlock();
@@ -54,10 +65,24 @@ export function Nav() {
 
     return (
         <header className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-                <nav className="flex items-center gap-1" aria-label="Main">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                <nav
+                    className={`flex min-w-0 items-center gap-1 whitespace-nowrap ${showUnreadMessages ? 'overflow-visible' : 'overflow-x-auto'}`}
+                    aria-label="Main"
+                >
+                    <Link
+                        href="/dashboard"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
+                            url === '/dashboard' || url.startsWith('/dashboard/')
+                                ? 'bg-gray-100 text-gray-900'
+                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                        }`}
+                    >
+                        <LayoutDashboard size={16} aria-hidden="true" />
+                        Dashboard
+                    </Link>
                     {nav
-                        .filter((page) => page.route_path !== '/messages')
+                        .filter((page) => page.route_path !== '/messages' && page.route_path !== '/dashboard')
                         .map((page) => {
                             const active = url === page.route_path || url.startsWith(page.route_path + '/');
                             return (
@@ -75,28 +100,89 @@ export function Nav() {
                                 </Link>
                             );
                         })}
-                    <Link
-                        href="/messages"
-                        className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
-                            url.startsWith('/messages')
-                                ? 'bg-gray-100 text-gray-900'
-                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
-                        }`}
-                        title="Messages"
-                    >
-                        <MessageCircle size={16} aria-hidden="true" />
-                        Messages
-                        {unreadCount > 0 && (
-                            <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
-                                {unreadCount > 99 ? '99+' : unreadCount}
-                            </span>
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => (unreadCount > 0 ? setShowUnreadMessages((open) => !open) : router.visit('/messages'))}
+                            aria-expanded={showUnreadMessages}
+                            aria-controls="unread-message-list"
+                            title={
+                                unreadCount > 0
+                                    ? `${unreadCount} unread message${unreadCount === 1 ? '' : 's'}; open unread message list`
+                                    : 'Messages'
+                            }
+                            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition ease-in-out duration-150 ${
+                                url.startsWith('/messages') || showUnreadMessages
+                                    ? 'bg-gray-100 text-gray-900'
+                                    : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                            }`}
+                        >
+                            <MessageCircle size={16} aria-hidden="true" />
+                            Messages
+                            {unreadCount > 0 && (
+                                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
+                                    {unreadCount > 99 ? '99+' : unreadCount}
+                                </span>
+                            )}
+                        </button>
+
+                        {showUnreadMessages && unreadCount > 0 && (
+                            <div
+                                id="unread-message-list"
+                                className="absolute top-full left-0 z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xl"
+                            >
+                                <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                                    <div>
+                                        <h2 className="text-sm font-semibold text-gray-900">Unread messages</h2>
+                                        <p className="text-xs text-gray-500">Choose a message to open it in the conversation.</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowUnreadMessages(false)}
+                                        aria-label="Close unread message list"
+                                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                                    >
+                                        <X size={16} aria-hidden="true" />
+                                    </button>
+                                </div>
+                                {unreadMessages.length > 0 ? (
+                                    <ul className="max-h-80 divide-y divide-gray-100 overflow-y-auto">
+                                        {unreadMessages.map((message) => (
+                                            <li key={message.messageId}>
+                                                <Link
+                                                    href={`/messages/${message.senderId}?message=${message.messageId}`}
+                                                    onClick={() => setShowUnreadMessages(false)}
+                                                    className="block px-4 py-3 hover:bg-gray-50"
+                                                >
+                                                    <span className="flex items-center justify-between gap-3">
+                                                        <span className="truncate text-sm font-medium text-gray-900">{message.senderName}</span>
+                                                        <time dateTime={message.createdAt} className="shrink-0 text-xs text-gray-400">
+                                                            {new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                                                        </time>
+                                                    </span>
+                                                    <span className="mt-1 block truncate text-sm text-gray-600">{message.preview}</span>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="px-4 py-5 text-sm text-gray-500">No unread messages.</p>
+                                )}
+                                <Link
+                                    href="/messages"
+                                    onClick={() => setShowUnreadMessages(false)}
+                                    className="block border-t border-gray-100 px-4 py-3 text-sm font-medium text-red-600 hover:bg-gray-50"
+                                >
+                                    Open inbox
+                                </Link>
+                            </div>
                         )}
-                    </Link>
+                    </div>
                 </nav>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-end gap-2 sm:gap-3">
                     {roles.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 text-red-700 text-xs font-medium uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-1.5 sm:gap-1.5 sm:px-2 py-1 rounded-full bg-red-50 text-red-700 text-[10px] sm:text-xs font-medium uppercase tracking-wider">
                             <ShieldCheck size={13} aria-hidden="true" />
                             {roles.join(', ')}
                         </span>
@@ -105,7 +191,7 @@ export function Nav() {
                     <Link
                         href="/profile"
                         title="Edit profile"
-                        className={`text-sm truncate ${url.startsWith('/profile') ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}
+                        className={`max-w-24 sm:max-w-none text-sm truncate ${url.startsWith('/profile') ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}
                     >
                         {user?.name}
                     </Link>
@@ -113,7 +199,7 @@ export function Nav() {
                     <button
                         type="button"
                         onClick={() => router.post('/logout')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
+                        className="inline-flex shrink-0 items-center gap-1 px-2 sm:gap-1.5 sm:px-3 py-1.5 bg-white border border-gray-300 rounded-md font-semibold text-[10px] sm:text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
                     >
                         <LogOut size={14} aria-hidden="true" />
                         Sign out
